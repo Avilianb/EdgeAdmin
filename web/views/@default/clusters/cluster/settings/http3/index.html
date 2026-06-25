@@ -1,0 +1,36 @@
+{$layout}
+{$template "../menu"}
+{$template "/left_menu_with_menu"}
+
+<div class="right-box with-menu">
+    <form class="ui form" method="post" data-tea-action="$" data-tea-success="success">
+        <csrf-token></csrf-token>
+        <input type="hidden" name="clusterId" :value="clusterId"/>
+        <table class="ui table definition selectable">
+            <tr>
+                <td class="title">启用HTTP/3</td>
+                <td>
+                    <checkbox name="isOn" v-model="http3Policy.isOn"></checkbox>
+                </td>
+            </tr>
+            <tbody v-show="http3Policy.isOn">
+                <tr>
+                    <td>UDP端口</td>
+                    <td>
+                        <div class="ui input right labeled">
+                            <input type="text" name="port" v-model="http3Policy.port" style="width: 6em" maxlength="5"/>
+                            <span class="ui label">UDP</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>支持移动浏览器</td>
+                    <td>
+                        <checkbox name="supportMobileBrowsers" v-model="http3Policy.supportMobileBrowsers"></checkbox>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <submit-btn></submit-btn>
+    </form>
+</div>

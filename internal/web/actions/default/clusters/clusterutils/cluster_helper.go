@@ -183,6 +183,12 @@ func (this *ClusterHelper) createSettingMenu(cluster *pb.NodeCluster, info *pb.F
 		"isActive": selectedItem == "webp",
 		"isOn":     info != nil && info.WebPIsOn,
 	})
+	items = append(items, maps.Map{
+		"name":     this.Lang(actionPtr, codes.NodeClusterMenu_SettingHTTP3),
+		"url":      "/clusters/cluster/settings/http3?clusterId=" + clusterId,
+		"isActive": selectedItem == "http3",
+		"isOn":     info != nil && info.Http3IsOn,
+	})
 
 	items = this.filterMenuItems1(items, info, clusterId, selectedItem, actionPtr)
 

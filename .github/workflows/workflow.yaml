@@ -1,0 +1,64 @@
+name: community-http3
+
+on:
+  push:
+    branches:
+      - feature/community-http3
+      - codex/**
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEPENDENCY_OWNER: Avilianb
+  DEPENDENCY_BRANCH: feature/community-http3
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out EdgeAdmin
+        uses: actions/checkout@v4
+        with:
+          path: EdgeAdmin
+
+      - name: Check out EdgeCommon dependency
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DEPENDENCY_OWNER }}/EdgeCommon
+          ref: ${{ env.DEPENDENCY_BRANCH }}
+          path: EdgeCommon
+
+      - name: Create EdgePlus community stub
+        run: |
+          mkdir -p EdgePlus
+          cat > EdgePlus/go.mod <<'EOF'
+          module github.com/TeaOSLab/EdgePlus
+
+          go 1.22
+          EOF
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+          cache: true
+          cache-dependency-path: |
+            EdgeAdmin/go.sum
+            EdgeCommon/go.sum
+
+      - name: Download modules
+        working-directory: EdgeAdmin
+        run: go mod download
+
+      - name: Run HTTP/3 UI tests
+        working-directory: EdgeAdmin
+        run: go test -tags=community ./internal/web/actions/default/clusters/cluster/settings/http3 ./internal/web/actions/default/servers/server/settings/https -count=1
+
+      - name: Build edge-admin
+        working-directory: EdgeAdmin
+        run: go build -tags=community ./cmd/edge-admin
