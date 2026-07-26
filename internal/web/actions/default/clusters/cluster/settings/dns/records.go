@@ -103,6 +103,8 @@ func (this *RecordsAction) RunGet(params struct {
 	var nodeMaps = []maps.Map{}
 	for _, node := range allNodes {
 		var isInstalled = installedNodeIdsMap[node.Id]
+		var routeMaps = []maps.Map{}
+		var countResolvedRoutes = 0
 
 		if len(node.Routes) > 0 {
 			for _, route := range node.Routes {
@@ -127,25 +129,19 @@ func (this *RecordsAction) RunGet(params struct {
 					isResolved = checkResp.IsOk
 				}
 
-				nodeMaps = append(nodeMaps, maps.Map{
-					"id":       node.Id,
-					"name":     node.Name,
-					"ipAddr":   node.IpAddr,
-					"ipAddrId": node.NodeIPAddressId,
-					"route": maps.Map{
-						"name": route.Name,
-						"code": route.Code,
-					},
-					"clusterId":   node.NodeClusterId,
-					"isResolved":  isResolved,
-					"isInstalled": isInstalled,
-					"isBackup":    node.IsBackupForCluster || node.IsBackupForGroup,
-					"isOffline":   node.IsOffline,
+				if isResolved {
+					countResolvedRoutes++
+				}
+				routeMaps = append(routeMaps, maps.Map{
+					"name":       route.Name,
+					"code":       route.Code,
+					"isResolved": isResolved,
 				})
 			}
 		} else {
 			// 默认线路
 			var isResolved = false
+			var routeName = ""
 			if isInstalled && len(defaultRoute) > 0 {
 				var recordType = "A"
 				if iputils.IsIPv6(node.IpAddr) {
@@ -164,22 +160,33 @@ func (this *RecordsAction) RunGet(params struct {
 				}
 				isResolved = checkResp.IsOk
 			}
-			nodeMaps = append(nodeMaps, maps.Map{
-				"id":       node.Id,
-				"name":     node.Name,
-				"ipAddr":   node.IpAddr,
-				"ipAddrId": node.NodeIPAddressId,
-				"route": maps.Map{
-					"name": "",
-					"code": "",
-				},
-				"clusterId":   node.NodeClusterId,
-				"isResolved":  isResolved,
-				"isInstalled": isInstalled,
-				"isBackup":    node.IsBackupForCluster || node.IsBackupForGroup,
-				"isOffline":   node.IsOffline,
+			if len(defaultRoute) > 0 {
+				routeName = "默认线路"
+			}
+			if isResolved {
+				countResolvedRoutes++
+			}
+			routeMaps = append(routeMaps, maps.Map{
+				"name":       routeName,
+				"code":       defaultRoute,
+				"isResolved": isResolved,
 			})
 		}
+
+		nodeMaps = append(nodeMaps, maps.Map{
+			"id":                  node.Id,
+			"name":                node.Name,
+			"ipAddr":              node.IpAddr,
+			"ipAddrId":            node.NodeIPAddressId,
+			"routes":              routeMaps,
+			"countRoutes":         len(routeMaps),
+			"countResolvedRoutes": countResolvedRoutes,
+			"clusterId":           node.NodeClusterId,
+			"isResolved":          len(routeMaps) > 0 && countResolvedRoutes == len(routeMaps),
+			"isInstalled":         isInstalled,
+			"isBackup":            node.IsBackupForCluster || node.IsBackupForGroup,
+			"isOffline":           node.IsOffline,
+		})
 	}
 	this.Data["nodes"] = nodeMaps
 

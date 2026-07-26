@@ -59,6 +59,9 @@ func (this *NodesPopupAction) RunGet(params struct {
 		}
 		var nodeMaps = []maps.Map{}
 		for _, node := range nodesResp.Nodes {
+			var routeMaps = []maps.Map{}
+			var countResolvedRoutes = 0
+
 			if len(node.Routes) > 0 {
 				for _, route := range node.Routes {
 					// 检查是否有域名解析记录
@@ -82,21 +85,19 @@ func (this *NodesPopupAction) RunGet(params struct {
 						isResolved = checkResp.IsOk
 					}
 
-					nodeMaps = append(nodeMaps, maps.Map{
-						"id":     node.Id,
-						"name":   node.Name,
-						"ipAddr": node.IpAddr,
-						"route": maps.Map{
-							"name": route.Name,
-							"code": route.Code,
-						},
-						"clusterId": node.NodeClusterId,
-						"isOk":      isResolved,
+					if isResolved {
+						countResolvedRoutes++
+					}
+					routeMaps = append(routeMaps, maps.Map{
+						"name":       route.Name,
+						"code":       route.Code,
+						"isResolved": isResolved,
 					})
 				}
 			} else {
 				// 默认线路
 				var isResolved = false
+				var routeName = ""
 				if len(defaultRoute) > 0 {
 					var recordType = "A"
 					if iputils.IsIPv6(node.IpAddr) {
@@ -114,19 +115,28 @@ func (this *NodesPopupAction) RunGet(params struct {
 						return
 					}
 					isResolved = checkResp.IsOk
+					routeName = "默认线路"
 				}
-				nodeMaps = append(nodeMaps, maps.Map{
-					"id":     node.Id,
-					"name":   node.Name,
-					"ipAddr": node.IpAddr,
-					"route": maps.Map{
-						"name": "",
-						"code": "",
-					},
-					"clusterId": node.NodeClusterId,
-					"isOk":      isResolved,
+				if isResolved {
+					countResolvedRoutes++
+				}
+				routeMaps = append(routeMaps, maps.Map{
+					"name":       routeName,
+					"code":       defaultRoute,
+					"isResolved": isResolved,
 				})
 			}
+
+			nodeMaps = append(nodeMaps, maps.Map{
+				"id":                  node.Id,
+				"name":                node.Name,
+				"ipAddr":              node.IpAddr,
+				"routes":              routeMaps,
+				"countRoutes":         len(routeMaps),
+				"countResolvedRoutes": countResolvedRoutes,
+				"clusterId":           node.NodeClusterId,
+				"isOk":                len(routeMaps) > 0 && countResolvedRoutes == len(routeMaps),
+			})
 		}
 
 		if len(nodeMaps) == 0 {

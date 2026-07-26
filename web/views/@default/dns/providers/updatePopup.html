@@ -143,6 +143,52 @@
             </tr>
         </tbody>
 
+        <!-- PowerDNS Authoritative -->
+        <tbody v-if="provider.type == 'powerDNS'">
+            <tr>
+                <td>API地址 *</td>
+                <td>
+                    <input type="text" name="paramPowerDNSEndpoint" maxlength="200" v-model="provider.params.endpoint" spellcheck="false"/>
+                    <p class="comment">PowerDNS Authoritative Web API地址；可以填写服务根地址或包含/api/v1的地址。</p>
+                </td>
+            </tr>
+            <tr>
+                <td>API密钥 *</td>
+                <td>
+                    <input type="text" name="paramPowerDNSAPIKey" maxlength="200" v-model="provider.params.apiKey" spellcheck="false"/>
+                    <p class="comment">对应PowerDNS配置中的api-key。<mask-warning></mask-warning></p>
+                </td>
+            </tr>
+            <tr>
+                <td>Server ID</td>
+                <td>
+                    <input type="text" name="paramPowerDNSServerId" maxlength="100" v-model="provider.params.serverId" spellcheck="false"/>
+                    <p class="comment">通常使用localhost；仅在PowerDNS API使用其他Server ID时修改。</p>
+                </td>
+            </tr>
+            <tr>
+                <td>健康检查端口 *</td>
+                <td>
+                    <input type="text" name="paramPowerDNSHealthPort" maxlength="5" v-model="provider.params.healthPort" style="width: 6em"/>
+                    <p class="comment">A/AAAA记录会使用PowerDNS LUA ifportup检查此TCP端口，并自动排除故障节点。</p>
+                </td>
+            </tr>
+            <tr>
+                <td>自定义GeoDNS线路</td>
+                <td>
+                    <textarea name="paramPowerDNSRoutes" rows="5" v-model="provider.params.routes" spellcheck="false"></textarea>
+                    <p class="comment">每行格式为“线路代码|显示名称”；自定义region使用MMDB subdivision的两位ISO代码，另外支持country:国家代码和continent:洲代码。默认已包含中国大陆31个省级行政区、中国和各大洲线路。</p>
+                </td>
+            </tr>
+            <tr>
+                <td>跳过TLS证书验证</td>
+                <td>
+                    <checkbox name="paramPowerDNSInsecureSkipVerify" v-model="provider.params.insecureSkipVerify"></checkbox>
+                    <p class="comment">只有PowerDNS API使用无法验证的HTTPS证书时才启用。</p>
+                </td>
+            </tr>
+        </tbody>
+
         <!-- GoDaddy -->
         <tbody v-if="provider.type == 'godaddy'">
             <tr>

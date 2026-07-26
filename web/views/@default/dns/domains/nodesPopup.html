@@ -23,7 +23,7 @@
             <th>集群</th>
             <th>节点</th>
             <th>子域名</th>
-            <th>线路</th>
+            <th style="width: 30%">线路</th>
             <th>IP</th>
             <th class="width10">解析状态</th>
         </tr>
@@ -32,11 +32,16 @@
         <td>{{node.cluster.name}}<a :href="'/clusters/cluster?clusterId=' + node.cluster.id" target="_blank"><link-icon></link-icon></a> </td>
         <td>{{node.name}}<a :href="'/clusters/cluster/node?clusterId=' + node.cluster.id + '&nodeId=' + node.id" target="_blank"><link-icon></link-icon></a></td>
         <td>{{node.cluster.dnsName}}</td>
-        <td>{{node.route.name}}</td>
+        <td>
+            <div v-if="node.routes.length > 0 && node.routes[0].code.length > 0">
+                <span class="ui label tiny basic" :class="{green: route.isResolved, red: !route.isResolved}" :title="route.isResolved ? '已解析' : '未解析'" v-for="route in node.routes" style="margin-bottom: 0.35em">{{route.name}}</span>
+            </div>
+            <span v-else class="disabled">未设置</span>
+        </td>
         <td>{{node.ipAddr}}</td>
         <td>
-            <span class="green" v-if="node.isOk">已解析</span>
-            <span class="red" v-else>未解析</span>
+            <span class="green" v-if="node.isOk">{{node.countRoutes}}条线路已解析</span>
+            <span class="red" v-else>{{node.countResolvedRoutes}}/{{node.countRoutes}}条线路已解析</span>
         </td>
     </tr>
 </table>

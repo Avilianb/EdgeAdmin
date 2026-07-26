@@ -74,6 +74,14 @@ func (this *CreatePopupAction) RunPost(params struct {
 	ParamCloudFlareAPIKey string
 	ParamCloudFlareEmail  string
 
+	// PowerDNS
+	ParamPowerDNSEndpoint           string
+	ParamPowerDNSAPIKey             string
+	ParamPowerDNSServerId           string
+	ParamPowerDNSHealthPort         int
+	ParamPowerDNSRoutes             string
+	ParamPowerDNSInsecureSkipVerify bool
+
 	// CustomHTTP
 	ParamCustomHTTPURL    string
 	ParamCustomHTTPSecret string
@@ -152,6 +160,28 @@ func (this *CreatePopupAction) RunPost(params struct {
 			Email("请输入正确格式的邮箱地址")
 		apiParams["apiKey"] = params.ParamCloudFlareAPIKey
 		apiParams["email"] = params.ParamCloudFlareEmail
+	case "powerDNS":
+		params.Must.
+			Field("paramPowerDNSEndpoint", params.ParamPowerDNSEndpoint).
+			Require("请输入PowerDNS API地址").
+			Match("^(?i)(http|https):", "API地址必须以http://或者https://开头").
+			Field("paramPowerDNSAPIKey", params.ParamPowerDNSAPIKey).
+			Require("请输入PowerDNS API密钥")
+		if params.ParamPowerDNSHealthPort == 0 {
+			params.ParamPowerDNSHealthPort = 443
+		}
+		if params.ParamPowerDNSHealthPort < 1 || params.ParamPowerDNSHealthPort > 65535 {
+			this.Fail("健康检查端口必须在1到65535之间")
+		}
+		if len(params.ParamPowerDNSServerId) == 0 {
+			params.ParamPowerDNSServerId = "localhost"
+		}
+		apiParams["endpoint"] = params.ParamPowerDNSEndpoint
+		apiParams["apiKey"] = params.ParamPowerDNSAPIKey
+		apiParams["serverId"] = params.ParamPowerDNSServerId
+		apiParams["healthPort"] = params.ParamPowerDNSHealthPort
+		apiParams["routes"] = params.ParamPowerDNSRoutes
+		apiParams["insecureSkipVerify"] = params.ParamPowerDNSInsecureSkipVerify
 	case "edgeDNSAPI":
 		params.Must.
 			Field("paramEdgeDNSAPIHost", params.ParamEdgeDNSAPIHost).
