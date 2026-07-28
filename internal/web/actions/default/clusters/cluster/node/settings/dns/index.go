@@ -35,9 +35,7 @@ func (this *IndexAction) RunGet(params struct {
 	// DNS相关
 	var clusters = []*pb.NodeCluster{node.NodeCluster}
 	clusters = append(clusters, node.SecondaryNodeClusters...)
-	var allDNSRouteMaps = map[int64][]maps.Map{} // domain id => routes
-	var routeMaps = map[int64][]maps.Map{}       // domain id => routes
-	var domainIds = []int64{}
+	var clusterDNSRouteMaps = []maps.Map{}
 	for _, cluster := range clusters {
 		dnsInfoResp, err := this.RPC().NodeRPC().FindEnabledNodeDNS(this.AdminContext(), &pb.FindEnabledNodeDNSRequest{
 			NodeId:        params.NodeId,
@@ -48,62 +46,55 @@ func (this *IndexAction) RunGet(params struct {
 			return
 		}
 		var dnsInfo = dnsInfoResp.Node
-		if dnsInfo.DnsDomainId <= 0 || len(dnsInfo.DnsDomainName) == 0 {
+		if dnsInfo == nil {
 			continue
 		}
-		var domainId = dnsInfo.DnsDomainId
 
-		// remove same domain
-		if lists.ContainsInt64(domainIds, domainId) {
-			continue
+		var routeMaps = []maps.Map{}
+		for _, route := range dnsInfo.Routes {
+			routeMaps = append(routeMaps, maps.Map{
+				"domainId":   dnsInfo.DnsDomainId,
+				"domainName": dnsInfo.DnsDomainName,
+				"code":       route.Code,
+				"name":       route.Name,
+			})
 		}
-		domainIds = append(domainIds, domainId)
 
-		var domainName = dnsInfo.DnsDomainName
-		if len(dnsInfo.Routes) > 0 {
-			for _, route := range dnsInfo.Routes {
-				routeMaps[domainId] = append(routeMaps[domainId], maps.Map{
-					"domainId":   domainId,
-					"domainName": domainName,
-					"code":       route.Code,
+		var allRouteMaps = []maps.Map{}
+		if dnsInfo.DnsDomainId > 0 {
+			routesResp, err := this.RPC().DNSDomainRPC().FindAllDNSDomainRoutes(this.AdminContext(), &pb.FindAllDNSDomainRoutesRequest{DnsDomainId: dnsInfo.DnsDomainId})
+			if err != nil {
+				this.ErrorPage(err)
+				return
+			}
+			for _, route := range routesResp.Routes {
+				allRouteMaps = append(allRouteMaps, maps.Map{
+					"domainId":   dnsInfo.DnsDomainId,
+					"domainName": dnsInfo.DnsDomainName,
 					"name":       route.Name,
+					"code":       route.Code,
 				})
 			}
 		}
 
-		// 所有线路选项
-		routesResp, err := this.RPC().DNSDomainRPC().FindAllDNSDomainRoutes(this.AdminContext(), &pb.FindAllDNSDomainRoutesRequest{DnsDomainId: dnsInfoResp.Node.DnsDomainId})
-		if err != nil {
-			this.ErrorPage(err)
-			return
-		}
-		for _, route := range routesResp.Routes {
-			allDNSRouteMaps[domainId] = append(allDNSRouteMaps[domainId], maps.Map{
-				"domainId":   domainId,
-				"domainName": domainName,
-				"name":       route.Name,
-				"code":       route.Code,
-			})
-		}
+		clusterDNSRouteMaps = append(clusterDNSRouteMaps, maps.Map{
+			"clusterId":   cluster.Id,
+			"clusterName": cluster.Name,
+			"domainId":    dnsInfo.DnsDomainId,
+			"domainName":  dnsInfo.DnsDomainName,
+			"routes":      routeMaps,
+			"allRoutes":   allRouteMaps,
+		})
 	}
 
-	var domainRoutes = []maps.Map{}
-	for _, m := range routeMaps {
-		domainRoutes = append(domainRoutes, m...)
-	}
-	this.Data["dnsRoutes"] = domainRoutes
-
-	var allDomainRoutes = []maps.Map{}
-	for _, m := range allDNSRouteMaps {
-		allDomainRoutes = append(allDomainRoutes, m...)
-	}
-	this.Data["allDNSRoutes"] = allDomainRoutes
+	this.Data["clusterDNSRoutes"] = clusterDNSRouteMaps
 
 	this.Show()
 }
 
 func (this *IndexAction) RunPost(params struct {
 	NodeId        int64
+	NodeClusterId int64
 	DnsDomainId   int64
 	DnsRoutesJSON []byte
 
@@ -130,10 +121,11 @@ func (this *IndexAction) RunPost(params struct {
 	}
 
 	_, err := this.RPC().NodeRPC().UpdateNodeDNS(this.AdminContext(), &pb.UpdateNodeDNSRequest{
-		NodeId:      params.NodeId,
-		IpAddr:      "",
-		DnsDomainId: 0,
-		Routes:      dnsRouteCodes,
+		NodeId:        params.NodeId,
+		NodeClusterId: params.NodeClusterId,
+		IpAddr:        "",
+		DnsDomainId:   params.DnsDomainId,
+		Routes:        dnsRouteCodes,
 	})
 	if err != nil {
 		this.ErrorPage(err)

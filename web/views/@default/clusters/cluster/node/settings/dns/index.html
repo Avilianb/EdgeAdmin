@@ -3,24 +3,40 @@
 {$template "/left_menu_with_menu"}
 
 <div class="right-box with-menu">
-    <form class="ui form" data-tea-action="$" data-tea-success="success">
-        <csrf-token></csrf-token>
-        <input type="hidden" name="nodeId" :value="node.id"/>
+    <p class="comment">DNS线路按集群独立保存；即使多个集群使用同一个DNS域名，修改其中一个也不会影响其他集群。</p>
 
-        <table class="ui table definition selectable">
-            <tr>
-                <td class="title">DNS线路</td>
-                <td>
-                    <div v-if="allDNSRoutes.length > 0">
-                        <dns-route-selector :v-all-routes="allDNSRoutes" :v-routes="dnsRoutes"></dns-route-selector>
-                        <p class="comment">当前节点对应的DNS线路，可用线路是根据集群设置的域名获取的，注意DNS服务商可能对这些线路有其他限制。</p>
-                    </div>
-                    <div v-else>
-                        <span class="disabled">暂时没有可选的线路。</span>
-                    </div>
-                </td>
-            </tr>
-        </table>
-        <submit-btn></submit-btn>
-    </form>
+    <div v-for="clusterDNSRoute in clusterDNSRoutes" class="ui segment">
+        <form class="ui form" data-tea-action="$" data-tea-success="success">
+            <csrf-token></csrf-token>
+            <input type="hidden" name="nodeId" :value="node.id"/>
+            <input type="hidden" name="nodeClusterId" :value="clusterDNSRoute.clusterId"/>
+            <input type="hidden" name="dnsDomainId" :value="clusterDNSRoute.domainId"/>
+
+            <table class="ui table definition selectable">
+                <tr>
+                    <td class="title">集群</td>
+                    <td>{{clusterDNSRoute.clusterName}}</td>
+                </tr>
+                <tr v-if="clusterDNSRoute.domainId > 0">
+                    <td>DNS域名</td>
+                    <td>{{clusterDNSRoute.domainName}}</td>
+                </tr>
+                <tr v-if="clusterDNSRoute.domainId > 0">
+                    <td class="title">DNS线路</td>
+                    <td>
+                        <div v-if="clusterDNSRoute.allRoutes.length > 0">
+                            <dns-route-selector :v-all-routes="clusterDNSRoute.allRoutes" :v-routes="clusterDNSRoute.routes"></dns-route-selector>
+                            <p class="comment">只影响“{{clusterDNSRoute.clusterName}}”集群的解析线路。</p>
+                        </div>
+                        <span v-else class="disabled">暂时没有可选的线路。</span>
+                    </td>
+                </tr>
+                <tr v-else>
+                    <td class="title">DNS线路</td>
+                    <td><span class="disabled">当前集群没有选择DNS域名。</span></td>
+                </tr>
+            </table>
+            <button type="submit" class="ui button small">保存此集群</button>
+        </form>
+    </div>
 </div>
