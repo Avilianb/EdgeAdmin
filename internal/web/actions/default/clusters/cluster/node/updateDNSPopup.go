@@ -25,6 +25,7 @@ func (this *UpdateDNSPopupAction) RunGet(params struct {
 	NodeId    int64
 }) {
 	this.Data["nodeId"] = params.NodeId
+	this.Data["clusterId"] = params.ClusterId
 
 	dnsInfoResp, err := this.RPC().NodeRPC().FindEnabledNodeDNS(this.AdminContext(), &pb.FindEnabledNodeDNSRequest{
 		NodeId:        params.NodeId,
@@ -75,6 +76,7 @@ func (this *UpdateDNSPopupAction) RunGet(params struct {
 
 func (this *UpdateDNSPopupAction) RunPost(params struct {
 	NodeId        int64
+	ClusterId     int64
 	IpAddr        string
 	DomainId      int64
 	DnsRoutesJSON []byte
@@ -104,10 +106,11 @@ func (this *UpdateDNSPopupAction) RunPost(params struct {
 
 	// 执行修改
 	_, err := this.RPC().NodeRPC().UpdateNodeDNS(this.AdminContext(), &pb.UpdateNodeDNSRequest{
-		NodeId:      params.NodeId,
-		IpAddr:      params.IpAddr,
-		DnsDomainId: params.DomainId,
-		Routes:      routes,
+		NodeId:        params.NodeId,
+		NodeClusterId: params.ClusterId,
+		IpAddr:        params.IpAddr,
+		DnsDomainId:   params.DomainId,
+		Routes:        routes,
 	})
 	if err != nil {
 		this.ErrorPage(err)

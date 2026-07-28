@@ -15,7 +15,7 @@ Vue.component("http-compression-config-box", {
 				isOn: false,
 				useDefaultTypes: true,
 				types: ["brotli", "gzip", "zstd", "deflate"],
-				level: 0,
+				level: 6,
 				decompressData: false,
 				gzipRef: null,
 				deflateRef: null,
@@ -40,6 +40,9 @@ Vue.component("http-compression-config-box", {
 		}
 		if (config.extensions == null) {
 			config.extensions = []
+		}
+		if (typeof config.level != "number" || config.level < 1 || config.level > 12) {
+			config.level = 6
 		}
 
 		let allTypes = [
@@ -162,6 +165,15 @@ Vue.component("http-compression-config-box", {
 			</tr>
 		</tbody>
 		<tbody v-show="isOn()">
+			<tr>
+				<td>压缩级别</td>
+				<td>
+					<select class="dropdown auto-width" v-model.number="config.level">
+						<option v-for="i in 12" :value="i">{{i}}</option>
+					</select>
+					<p class="comment">压缩级别范围为1-12，推荐使用6。</p>
+				</td>
+			</tr>
 			<tr>
 				<td>支持的扩展名</td>
 				<td>

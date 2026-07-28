@@ -25,12 +25,15 @@ Tea.context(function () {
 	this.reloadNodes = function () {
 		let that = this
 		this.nodes = allNodes.$copy().$findAll(function (k, v) {
+			let routeMatched = v.routes.some(function (route) {
+				return teaweb.match(route.name, that.keyword)
+			})
 			if (that.keyword.length > 0
 				&& !teaweb.match(v.cluster.name, that.keyword)
 				&& !teaweb.match(v.cluster.dnsName, that.keyword)
 				&& !teaweb.match(v.name, that.keyword)
 				&& !teaweb.match(v.ipAddr, that.keyword)
-				&& !teaweb.match(v.route.name, that.keyword)) {
+				&& !routeMatched) {
 				return false
 			}
 			if (that.status == "ok" && !v.isOk) {

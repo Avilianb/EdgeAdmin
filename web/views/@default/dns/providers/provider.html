@@ -105,6 +105,40 @@
         </tr>
     </tbody>
 
+    <!-- PowerDNS Authoritative -->
+    <tbody v-if="provider.type == 'powerDNS'">
+        <tr>
+            <td class="color-border">API地址</td>
+            <td>{{provider.apiParams.endpoint}}</td>
+        </tr>
+        <tr>
+            <td class="color-border">API密钥</td>
+            <td>{{provider.apiParams.apiKey}}</td>
+        </tr>
+        <tr>
+            <td class="color-border">Server ID</td>
+            <td>{{provider.apiParams.serverId}}</td>
+        </tr>
+        <tr>
+            <td class="color-border">健康检查端口</td>
+            <td>{{provider.apiParams.healthPort}}</td>
+        </tr>
+        <tr>
+            <td class="color-border">自定义GeoDNS线路</td>
+            <td>
+                <span v-if="provider.apiParams.routes != null && provider.apiParams.routes.length > 0" style="white-space: pre-wrap">{{provider.apiParams.routes}}</span>
+                <span v-else class="disabled">使用内置线路</span>
+            </td>
+        </tr>
+        <tr>
+            <td class="color-border">跳过TLS证书验证</td>
+            <td>
+                <span v-if="provider.apiParams.insecureSkipVerify">是</span>
+                <span v-else>否</span>
+            </td>
+        </tr>
+    </tbody>
+
     <!-- GoDaddy -->
     <tbody v-if="provider.type == 'godaddy'">
         <tr>
